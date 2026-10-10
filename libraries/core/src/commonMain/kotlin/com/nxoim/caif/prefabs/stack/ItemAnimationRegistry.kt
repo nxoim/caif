@@ -41,8 +41,11 @@ class ItemAnimationRegistry<ItemType, Key : Any, Context> private constructor(
         cycleFactory = factoryProvider()
     }
 
-    internal fun sourceItem(inputCapability: KClass<*>?, stackSnapshot: List<ItemType>): ItemType? =
-        factory().sourceItem(inputCapability, stackSnapshot)
+    internal fun sourceItem(
+        inputCapability: KClass<*>?,
+        previousStack: List<ItemType>,
+        targetStack: List<ItemType>
+    ): ItemType? = factory().sourceItem(inputCapability, previousStack, targetStack)
 
     internal fun getOrCreateDeclared(
         item: ItemType,

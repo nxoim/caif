@@ -15,7 +15,8 @@ fun interface ItemAnimationFactory<ItemType, in Key : Any, Context> {
 
     fun sourceItem(
         inputCapability: KClass<*>?,
-        stackSnapshot: List<ItemType>
+        previousStack: List<ItemType>,
+        targetStack: List<ItemType>
     ): ItemType? = null
 }
 

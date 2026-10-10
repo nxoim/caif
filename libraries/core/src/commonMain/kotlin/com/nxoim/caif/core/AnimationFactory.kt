@@ -21,8 +21,11 @@ fun <Item : Any, Key : Any, Context> buildAnimationFactory(
     return object : DeclaredAnimationFactory<Item, Key, Context> {
         override val fallback = fallbackDeclarations
 
-        override fun sourceItem(inputCapability: KClass<*>?, stackSnapshot: List<Item>): Item? =
-            selectionStrategy.sourceItem(inputCapability, stackSnapshot)
+        override fun sourceItem(
+            inputCapability: KClass<*>?,
+            previousStack: List<Item>,
+            targetStack: List<Item>
+        ): Item? = selectionStrategy.sourceItem(inputCapability, previousStack, targetStack)
 
         override fun definitions(item: Item, key: Key): AnimationDefinitions<Context> {
             val builder = AnimationDeclarations<Context>()

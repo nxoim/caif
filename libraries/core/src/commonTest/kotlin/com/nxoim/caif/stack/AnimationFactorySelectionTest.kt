@@ -47,10 +47,10 @@ class AnimationFactorySelectionTest {
             val orchestrator = orchestrator(stack, registry = ItemAnimationRegistry.fromProvider { current })
             runCurrent()
             val old = orchestrator.startCycle(AlternateInput::class).getValue("base")!!
-            assertEquals(if (strategy.sourceItem(null, stack.value) == null) "old-base" else "old-details", old.source)
+            assertEquals(if (strategy.sourceItem(null, stack.value, stack.value) == null) "old-base" else "old-details", old.source)
             current = factory("new")
             val next = orchestrator.startCycle(AlternateInput::class).getValue("base")!!
-            assertEquals(if (strategy.sourceItem(null, stack.value) == null) "new-base" else "new-details", next.source)
+            assertEquals(if (strategy.sourceItem(null, stack.value, stack.value) == null) "new-base" else "new-details", next.source)
             assertNotSame(old, next)
         }
     }
@@ -91,7 +91,7 @@ class AnimationFactorySelectionTest {
             defaultAnimation { RecordingAnimation("new") }
         }
         lateinit var current: ItemAnimationFactory<String, String, StackItemPosition>
-        current = buildAnimationFactory(selectionStrategy = AnimationSelectionStrategy { _, items ->
+        current = buildAnimationFactory(selectionStrategy = AnimationSelectionStrategy { _, _, items ->
             current = replacement
             items.last()
         }) { _: String, _: String -> defaultAnimation { RecordingAnimation("old") } }
@@ -311,7 +311,7 @@ class AnimationFactorySelectionTest {
         val individual = perItem<String>()
         var selections = 0
         var share = false
-        val strategy = chooseStrategy<String> { input, snapshot ->
+        val strategy = chooseStrategy<String> { input, _, snapshot ->
             assertSame(stack.value, snapshot)
             selections++
             if (share && input == DragInput::class) shared else individual
@@ -338,7 +338,7 @@ class AnimationFactorySelectionTest {
         val stack = mutableStateOf(listOf("base"))
         val missing = fromItem<String> { "missing" }
         val individual = perItem<String>()
-        val orchestrator = orchestrator(stack, chooseStrategy { input, _ ->
+        val orchestrator = orchestrator(stack, chooseStrategy { input, _, _ ->
             if (input == DragInput::class) missing else individual
         })
         runCurrent()

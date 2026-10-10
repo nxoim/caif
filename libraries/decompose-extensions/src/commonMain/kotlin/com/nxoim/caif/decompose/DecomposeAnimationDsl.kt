@@ -17,7 +17,7 @@ fun <Configuration : Any, Child : Any> decomposeStackAnimations(
     swipe: ((Configuration, Child) -> ItemAnimation<StackAnimationContext>)? = null,
     predictiveBack: ((Configuration, Child) -> ItemAnimation<StackAnimationContext>)? = null,
     fallback: AnimationDeclarations<StackAnimationContext>.() -> Unit = DefaultDecomposeAnimationFallback,
-    selectionStrategy: AnimationSelectionStrategy<Created<Configuration, Child>> = fromTopmost(),
+    selectionStrategy: AnimationSelectionStrategy<Created<Configuration, Child>> = fromTransitioningTopmost(),
 ): DecomposeAnimationFactory<Configuration, Child> = decomposeStackAnimations(selectionStrategy, fallback) { configuration, child ->
     if (swipe != null) {
         val swipeDefinition = onInput<SwipeCapability> { swipe(configuration, child) }
@@ -31,7 +31,7 @@ fun <Configuration : Any, Child : Any> decomposeStackAnimations(
 
 @RememberInComposition
 fun <Configuration : Any, Child : Any> decomposeStackAnimations(
-    selectionStrategy: AnimationSelectionStrategy<Created<Configuration, Child>> = fromTopmost(),
+    selectionStrategy: AnimationSelectionStrategy<Created<Configuration, Child>> = fromTransitioningTopmost(),
     fallback: AnimationDeclarations<StackAnimationContext>.() -> Unit = DefaultDecomposeAnimationFallback,
     declarations: AnimationDeclarations<StackAnimationContext>.(Configuration, Child) -> Unit,
 ): DecomposeAnimationFactory<Configuration, Child> = buildAnimationFactory(selectionStrategy, fallback) { entry, _ ->
@@ -48,6 +48,14 @@ typealias DecomposeAnimationFactory<Configuration, Child> =
 fun <Item : Any> fromTopmost(): AnimationSelectionStrategy<Item> =
     TopmostSelection as AnimationSelectionStrategy<Item>
 
+/**
+ * Uses the departing topmost when the target is a shorter prefix of the previous stack.
+ * Pushes, replacements and unchanged stacks use the target topmost. Snapshots are topmost-last.
+ */
+@Suppress("UNCHECKED_CAST")
+fun <Item : Any> fromTransitioningTopmost(): AnimationSelectionStrategy<Item> =
+    TransitioningTopmostSelection as AnimationSelectionStrategy<Item>
+
 val LocalDecomposeAnimationFallback = staticCompositionLocalOf<AnimationDeclarations<StackAnimationContext>.() -> Unit> {
     DefaultDecomposeAnimationFallback
 }
@@ -62,6 +70,13 @@ internal fun <Configuration : Any, Child : Any> resolveDecomposeAnimationFactory
 }
 
 private val TopmostSelection = fromItem<Any> { it.last() }
+
+private val TransitioningTopmostSelection = AnimationSelectionStrategy<Any> { _, previous, target ->
+    val isPop = target.size < previous.size &&
+            target.indices.all { target[it] == previous[it] }
+
+    if (isPop) previous.lastOrNull() else target.lastOrNull()
+}
 
 private val DefaultDecomposeAnimationFallback: AnimationDeclarations<StackAnimationContext>.() -> Unit = {
     val swipe = onInput<SwipeCapability> { CupertinoStackAnimation() }

@@ -153,6 +153,7 @@ class StackOrchestrator<ItemType, Key : Any, Context, CreationContext>(
         capabilityType: KClass<*>?
     ): Set<Key> {
         registry.beginCycle()
+        val stackBeforeCycle = cycleState.stack.current
         val keysBeforeCycle = cycleState.stack.currentKeys
         val itemsAndKeysBeforeCycle = cycleState.stack.currentKeyMap
         capabilityCycleOpen = false
@@ -171,10 +172,13 @@ class StackOrchestrator<ItemType, Key : Any, Context, CreationContext>(
 
         lastStackActedUpon = cycleState.stack.current
 
-        val sharedDefinitions = registry.sourceItem(capabilityType, currentStack)?.let { source ->
-            val sourceKey = currentItemsAndKeys[source]
+        val sharedDefinitions = registry.sourceItem(capabilityType, stackBeforeCycle, currentStack)?.let { source ->
+            val sourceKey = currentItemsAndKeys[source] ?: itemsAndKeysBeforeCycle[source]
             require(sourceKey != null) {
-                "The animation selection source must belong to the target stack snapshot."
+                "The animation selection source must belong to the previous or target stack snapshot."
+            }
+            require(sourceKey in cycleState.context.current) {
+                "The animation selection source must have a context for this cycle, including a removal context when departing."
             }
             val animation = registry.getOrCreateDeclared(source, sourceKey) {
                 cycleState.context.current.getValue(sourceKey)
