@@ -9,14 +9,14 @@ interface CapabilityDispatcher {
 }
 
 @OptIn(ExperimentalAtomicApi::class)
-abstract class BaseCapabilityDispatcher<T : Any>(
+abstract class BaseCapabilityDispatcher<T : Any> protected constructor(
     override val capabilityType: KClass<T>,
     @PublishedApi internal val cycleController: StackCycleController
 ) : CapabilityDispatcher {
     @PublishedApi
     internal val state = AtomicReference(emptyState())
 
-    fun startCycle(): Map<Any, T?> {
+    protected fun startCycle(): Map<Any, T?> {
         val newAffectedItems = cycleController.startCycle(capabilityType)
 
         val newState = CycleState(
@@ -28,14 +28,14 @@ abstract class BaseCapabilityDispatcher<T : Any>(
         return newAffectedItems
     }
 
-    fun progressCycle() {
+    protected fun progressCycle() {
         val previousState = state.exchange(emptyState())
         val id = previousState.cycleId ?: return
 
         cycleController.progressCycle(id)
     }
 
-    inline fun forEachAffectedItemsCapability(block: T.() -> Unit) {
+    protected inline fun forEachAffectedItemsCapability(block: T.() -> Unit) {
         val snapshot = state.load()
         val id = snapshot.cycleId ?: return
 

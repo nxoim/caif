@@ -9,7 +9,7 @@ import com.nxoim.caif.core.ItemAnimation
 import com.nxoim.caif.core.ItemAnimationFactory
 import kotlin.reflect.KClass
 
-class ItemAnimationRegistry<ItemType, Key : Any, Context> private constructor(
+internal class ItemAnimationRegistry<ItemType, Key : Any, Context> private constructor(
     private val factoryProvider: () -> ItemAnimationFactory<ItemType, Key, Context>
 ) {
     constructor(factory: ItemAnimationFactory<ItemType, Key, Context>) : this({ factory })
@@ -22,7 +22,7 @@ class ItemAnimationRegistry<ItemType, Key : Any, Context> private constructor(
             this@ItemAnimationRegistry.entries.forEach { key, entry -> put(key, entry.animation) }
         }
 
-    fun getOrCreate(item: ItemType, key: Key, initialContext: () -> Context): ItemAnimation<Context> =
+    private fun getOrCreate(item: ItemType, key: Key, initialContext: () -> Context): ItemAnimation<Context> =
         getOrCreateDeclared(item, key, initialContext)
 
     fun evict(key: Key) {

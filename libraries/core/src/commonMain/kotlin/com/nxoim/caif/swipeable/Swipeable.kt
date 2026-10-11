@@ -362,7 +362,7 @@ private suspend fun AwaitPointerEventScope.awaitGesturePickup(
     }
 }
 
-internal fun calculatePostSlopOffset(
+private fun calculatePostSlopOffset(
     totalPositionChange: Offset,
     touchSlop: Float,
 ): Offset {
@@ -373,7 +373,7 @@ internal fun calculatePostSlopOffset(
             totalPositionChange / distance * touchSlop.coerceAtLeast(0f)
 }
 
-internal suspend inline fun AwaitPointerEventScope.drag(
+private suspend inline fun AwaitPointerEventScope.drag(
     pointerId: PointerId,
     onDrag: (PointerInputChange) -> Unit,
     motionConsumed: (PointerInputChange) -> Boolean,
@@ -424,8 +424,7 @@ private suspend inline fun AwaitPointerEventScope.awaitDragOrUp(
 }
 
 
-@PublishedApi
-internal val defaultWillProcess = fun(type: PointerType): Boolean = true
+private val defaultWillProcess = fun(type: PointerType): Boolean = true
 
-internal fun velocityThresholdPxPerSecond(thresholdPxPerMillisecond: Float) =
+private fun velocityThresholdPxPerSecond(thresholdPxPerMillisecond: Float) =
     thresholdPxPerMillisecond * 1_000f

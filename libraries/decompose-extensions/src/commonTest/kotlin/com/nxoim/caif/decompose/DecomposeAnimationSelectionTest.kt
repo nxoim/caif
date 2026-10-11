@@ -1,29 +1,18 @@
 package com.nxoim.caif.decompose
 
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Velocity
 import com.arkivanov.decompose.Child.Created
 import com.arkivanov.essenty.backhandler.BackEvent
 import com.nxoim.caif.core.ItemAnimation
 import com.nxoim.caif.core.getAndSelectCapability
-import com.nxoim.caif.prefabs.stack.ItemAnimationRegistry
-import com.nxoim.caif.prefabs.stack.RenderOrderStrategy
-import com.nxoim.caif.prefabs.stack.StackOrchestrator
-import com.nxoim.caif.prefabs.stack.defaultStackContextResolver
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
 import kotlin.reflect.KClass
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
 
-@OptIn(ExperimentalCoroutinesApi::class)
 class DecomposeAnimationSelectionTest {
     /**
      * Both declaration styles select the arriving top on push and the departing
@@ -63,51 +52,6 @@ class DecomposeAnimationSelectionTest {
         ) { _, _ -> }
 
         assertSame(feed, factory.sourceItem(null, listOf(feed, detail), listOf(feed)))
-    }
-
-    /**
-     * The swipe/default and predictive-back callbacks receive the configuration
-     * and child of the destination whose animations are being declared.
-     */
-    @Test
-    fun callbackOverloadForwardsConfigurationAndChildToDefaultAndInputDefinitions() = runTest {
-        val screen = entry("feed")
-        val expected = screen.configuration to screen.instance
-        var defaultArguments: Pair<TestConfiguration, TestChild>? = null
-        var inputArguments: Pair<TestConfiguration, TestChild>? = null
-        val factory = decomposeStackAnimations<TestConfiguration, TestChild>(
-            swipe = { configuration, child ->
-                defaultArguments = configuration to child
-                CapabilityProbeAnimation()
-            },
-            predictiveBack = { configuration, child ->
-                inputArguments = configuration to child
-                CapabilityProbeAnimation()
-            },
-        )
-        val stack = mutableStateOf(listOf(screen))
-        val environment = StackAnimationEnvironment(
-            viewportSize = Size(10f, 10f),
-            layoutDirection = LayoutDirection.Ltr,
-            density = Density(1f),
-        )
-        val orchestrator = StackOrchestrator(
-            scope = backgroundScope,
-            stack = stack,
-            registry = ItemAnimationRegistry(factory),
-            resolver = defaultStackContextResolver(
-                contextFactory = stackAnimationContextFactory<Created<TestConfiguration, TestChild>> { environment },
-                keyFor = { it.configuration },
-            ),
-            maxAffected = Int.MAX_VALUE,
-            renderOrder = RenderOrderStrategy.insertionOrder(),
-        )
-
-        runCurrent()
-        assertEquals(expected, defaultArguments)
-
-        orchestrator.startCycle(PredictiveBackCapability::class)
-        assertEquals(expected, inputArguments)
     }
 
     /**
@@ -174,7 +118,7 @@ private fun entry(name: String) = Created(TestConfiguration(name), TestChild(nam
 private data class TestConfiguration(val name: String)
 private data class TestChild(val name: String)
 
-private class CapabilityProbeAnimation :
+internal class CapabilityProbeAnimation :
     ItemAnimation<StackAnimationContext>,
     SwipeCapability,
     PredictiveBackCapability {

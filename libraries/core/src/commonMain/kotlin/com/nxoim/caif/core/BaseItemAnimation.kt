@@ -66,7 +66,7 @@ abstract class BaseItemAnimation<Context> : ItemAnimation<Context>, AnimationBui
         }
     }
 
-    open fun Context.isVisibleWhen(): Boolean = true
+    protected open fun Context.isVisibleWhen(): Boolean = true
 
     final override fun willBeVisible(context: Context): Boolean = with(context) { isVisibleWhen() }
 

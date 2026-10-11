@@ -6,7 +6,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Velocity
 import com.nxoim.caif.swipeable.SwipeDirection
 
-interface BackGestureParticipant {
+internal interface BackGestureParticipant {
     fun canHandle(): Boolean
     fun onStart()
 
@@ -20,9 +20,9 @@ interface BackGestureParticipant {
     fun onCancel(velocity: Velocity)
 }
 
-val LocalParentBackGesture = staticCompositionLocalOf<BackGestureParticipant?> { null }
+internal val LocalParentBackGesture = staticCompositionLocalOf<BackGestureParticipant?> { null }
 
-class StackGestureParticipant(
+internal class StackGestureParticipant(
     private val canPop: () -> Boolean,
     private val parent: BackGestureParticipant?,
     private val startLocal: () -> Unit,

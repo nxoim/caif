@@ -21,9 +21,9 @@ class CapabilityDispatchTest {
             "second" to UpdateCapability { invoked.add(2) }
         ))
         val dispatcher = Dispatcher(controller)
-        dispatcher.startCycle()
+        dispatcher.onStart()
 
-        dispatcher.forEachAffectedItemsCapability { update() }
+        dispatcher.onUpdate()
 
         assertEquals(mapOf(1 to 1, 2 to 1), invoked.groupingBy { it }.eachCount())
     }
@@ -34,10 +34,10 @@ class CapabilityDispatchTest {
         var calls = 0
         val controller = CycleController(mapOf("item" to UpdateCapability { calls++ }))
         val dispatcher = Dispatcher(controller)
-        dispatcher.startCycle()
+        dispatcher.onStart()
         controller.active = false
 
-        dispatcher.forEachAffectedItemsCapability { update() }
+        dispatcher.onUpdate()
 
         assertEquals(0, calls)
     }
@@ -47,9 +47,9 @@ class CapabilityDispatchTest {
     fun progressingClearsTheDispatcherCycleAndAffectedItems() {
         val controller = CycleController(mapOf("item" to UpdateCapability {}))
         val dispatcher = Dispatcher(controller)
-        dispatcher.startCycle()
+        dispatcher.onStart()
 
-        dispatcher.progressCycle()
+        dispatcher.onEnd()
 
         val state = dispatcher.state.load()
         assertNull(state.cycleId)
@@ -59,7 +59,11 @@ class CapabilityDispatchTest {
     private fun interface UpdateCapability { fun update() }
 
     private class Dispatcher(controller: StackCycleController) :
-        BaseCapabilityDispatcher<UpdateCapability>(UpdateCapability::class, controller)
+        BaseCapabilityDispatcher<UpdateCapability>(UpdateCapability::class, controller) {
+        fun onStart() = startCycle()
+        fun onUpdate() = forEachAffectedItemsCapability { update() }
+        fun onEnd() = progressCycle()
+    }
 
     private class CycleController(private val capabilities: Map<Any, UpdateCapability?>) : StackCycleController {
         var active = true

@@ -28,7 +28,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 @Composable
-fun Modifier.decomposeKeyBackHandler(
+internal fun Modifier.decomposeKeyBackHandler(
     canPop: Boolean,
     onPop: () -> Unit,
     predictiveBackDispatcher: PredictiveBackCapabilityDispatcher,

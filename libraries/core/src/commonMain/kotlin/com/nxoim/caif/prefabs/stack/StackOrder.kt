@@ -8,7 +8,7 @@ enum class StackOrder {
     TopmostFirst,
     TopmostLast;
 
-    fun <Item> topmostItem(stack: List<Item>): Item? = when (this) {
+    internal fun <Item> topmostItem(stack: List<Item>): Item? = when (this) {
         TopmostFirst -> stack.firstOrNull()
         TopmostLast -> stack.lastOrNull()
     }

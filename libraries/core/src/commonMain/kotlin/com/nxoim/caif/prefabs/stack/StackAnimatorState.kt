@@ -180,7 +180,7 @@ fun <Context, ItemType, Key : Any> defaultStackContextResolver(
 ): ContextResolver<ItemType, Key, Context, StackCreationContext<ItemType>> =
     DefaultStackContextResolver(contextFactory, keyFor)
 
-class StackAnimatorStateImpl<ItemType, Key : Any, Context, CreationContext>(
+private class StackAnimatorStateImpl<ItemType, Key : Any, Context, CreationContext>(
     private val orchestrator: StackOrchestrator<ItemType, Key, Context, CreationContext>,
     override val stackOrder: StackOrder = StackOrder.TopmostLast,
 ) : StackAnimatorState<ItemType, Key, Context> {

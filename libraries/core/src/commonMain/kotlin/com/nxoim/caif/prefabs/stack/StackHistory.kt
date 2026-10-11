@@ -5,7 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.util.fastForEach
 
-class StackHistory<ItemType, Key : Any>(
+internal class StackHistory<ItemType, Key : Any>(
     private val keyFor: (ItemType) -> Key
 ) {
     private var state by mutableStateOf(
@@ -84,7 +84,7 @@ private class StackHistoryState<ItemType, Key : Any>(
     val currentKeysInOrder: List<Key>
 )
 
-class ContextHistory<ItemType, Key : Any, Context, CreationContext>(
+internal class ContextHistory<ItemType, Key : Any, Context, CreationContext>(
     private val resolver: ContextResolver<ItemType, Key, Context, CreationContext>
 ) {
     private var state by mutableStateOf(
@@ -172,7 +172,7 @@ private class ContextHistoryState<Key : Any, Context>(
 /**
  * Snapshot history and coordination of the two-phase context transition for a given cycle
  */
-class StackCycleState<ItemType, Key : Any, Context, CreationContext>(
+internal class StackCycleState<ItemType, Key : Any, Context, CreationContext>(
     private val resolver: ContextResolver<ItemType, Key, Context, CreationContext>,
 ) {
     val stack = StackHistory(resolver::keyFor)

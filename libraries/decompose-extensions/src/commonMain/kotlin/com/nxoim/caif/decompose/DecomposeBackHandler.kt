@@ -11,7 +11,7 @@ import com.arkivanov.essenty.backhandler.BackEvent
 import com.arkivanov.essenty.backhandler.BackHandler
 
 @Composable
-fun StackBackHandler(
+internal fun StackBackHandler(
     backHandler: BackHandler,
     canPop: Boolean,
     predictiveBackDispatcher: PredictiveBackCapabilityDispatcher,

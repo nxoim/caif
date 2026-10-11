@@ -25,7 +25,7 @@ import kotlinx.coroutines.launch
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.reflect.KClass
 
-class StackOrchestrator<ItemType, Key : Any, Context, CreationContext>(
+internal class StackOrchestrator<ItemType, Key : Any, Context, CreationContext>(
     private val scope: CoroutineScope,
     private val stack: State<List<ItemType>>,
     private val registry: ItemAnimationRegistry<ItemType, Key, Context>,
@@ -41,8 +41,7 @@ class StackOrchestrator<ItemType, Key : Any, Context, CreationContext>(
     private val cycleState = StackCycleState(resolver)
     private val externalAnimations = ExternalAnimationRegistry<Key>()
 
-    var lastStackActedUpon = emptyList<ItemType>()
-        private set
+    private var lastStackActedUpon = emptyList<ItemType>()
 
     // entries retain rendered items, including visible items whose
     // jobs have completed. insertion order is observed by
@@ -115,7 +114,7 @@ class StackOrchestrator<ItemType, Key : Any, Context, CreationContext>(
 
     override fun progressCycle() = progressCycle(reuseSettledResolution = false)
 
-    fun updateItemsToRender() {
+    private fun updateItemsToRender() {
         val currentKeysInOrder = cycleState.stack.currentKeysInOrder
         val activeKeys = renderJobs.keys
         retainedRenderOrder = retainRemovedKeyPositions(

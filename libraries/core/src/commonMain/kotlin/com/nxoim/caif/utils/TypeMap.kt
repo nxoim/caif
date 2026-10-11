@@ -6,7 +6,7 @@ import kotlin.jvm.JvmInline
 import kotlin.reflect.KClass
 
 @JvmInline
-value class TypeMap private constructor(
+internal value class TypeMap private constructor(
     private val map: MutableScatterMap<KClass<*>, Any>
 ) {
     constructor() : this(mutableScatterMapOf())
@@ -38,5 +38,4 @@ value class TypeMap private constructor(
     inline fun <reified T : Any> contains(): Boolean = contains(T::class)
 }
 
-@PublishedApi
 internal fun typeMap() = TypeMap()
