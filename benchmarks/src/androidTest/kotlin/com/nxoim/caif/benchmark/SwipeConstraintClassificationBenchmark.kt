@@ -13,6 +13,11 @@ import org.junit.runner.RunWith
 import kotlin.math.cos
 import kotlin.math.sin
 
+/**
+ * Measure classification of the same 1,000 vectors with eight directions in each
+ * layout direction, four directions, and one direction with its tolerance.
+ * Constraint construction is outside measurement; no performance threshold is asserted.
+ */
 @RunWith(AndroidJUnit4::class)
 class SwipeConstraintClassificationBenchmark {
     @get:Rule

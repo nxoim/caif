@@ -11,6 +11,11 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
+/**
+ * Measure context creation and current/previous index lookup for shifted stacks
+ * of 10, 100, and 1,000 items, including per-build index-cache creation.
+ * These measurements do not assert a performance threshold.
+ */
 @RunWith(AndroidJUnit4::class)
 class StackContextResolverBenchmark {
     @get:Rule

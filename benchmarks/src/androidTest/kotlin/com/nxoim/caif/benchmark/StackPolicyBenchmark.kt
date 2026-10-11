@@ -11,6 +11,11 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
+/**
+ * Measure stack-based and insertion-based drawing of 20 active keys in a 100-item
+ * stack, plus visibility pruning with three visible items and a participation limit.
+ * These measurements do not assert a performance threshold.
+ */
 @RunWith(AndroidJUnit4::class)
 class StackPolicyBenchmark {
     @get:Rule

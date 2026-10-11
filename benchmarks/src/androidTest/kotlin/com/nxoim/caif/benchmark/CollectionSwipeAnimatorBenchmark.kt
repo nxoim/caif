@@ -16,6 +16,11 @@ import org.junit.runner.RunWith
 import org.junit.runners.MethodSorters
 import kotlin.reflect.KClass
 
+/**
+ * Measure animator creation together with 20 gesture cycles and capability queries
+ * over 100 items, or one gesture with 50 selective releases followed by ending.
+ * These measurements do not assert a performance threshold.
+ */
 @RunWith(AndroidJUnit4::class)
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class CollectionSwipeAnimatorBenchmark {

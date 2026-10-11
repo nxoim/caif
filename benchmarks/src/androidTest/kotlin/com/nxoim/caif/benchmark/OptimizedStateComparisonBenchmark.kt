@@ -27,6 +27,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.MethodSorters
 
+/**
+ * Compare specialized and ordinary state with 5,000 writes and reads per workload,
+ * and specialized and generic idle animated values with 500 direct assignments.
+ * Construction is outside measurement; these record cost without asserting a speed
+ * or allocation threshold.
+ */
 @RunWith(AndroidJUnit4::class)
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class OptimizedStateComparisonBenchmark {
