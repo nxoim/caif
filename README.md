@@ -11,7 +11,7 @@
 CAIF provides you with an alternative way to express your animations, as well as an animation system built on top of it (with a few extras).
 
 > [!IMPORTANT]
-Get started by reading documentation
+Get started by reading [documentation](https://caif.nxoim.com)
 
 CAIF makes your expressions structured:
 - What environment details does your animation depend on (like viewport size, layout direction)
