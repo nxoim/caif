@@ -54,6 +54,39 @@ class YourAnimation : BaseItemAnimation<YourAnimationContext>(), SpeedUpCapabili
 ```
 
 With CAIF you can build stable abstractions that have concrete expectations, like a navigation stack animator, which can expect an animation to support a variety of capabilities, report visibility, adapt to layout direction, etc. An implementation can look like this:
+```mermaid
+flowchart LR
+    subgraph NAS ["Navigation Animation System"]
+            direction LR
+        subgraph SetsUp ["Sets Up"]
+            direction TB
+
+            Environment
+            Context
+            Targets
+            SC["Supported Capabilities"]
+            ASBC["Animation system behavior"]
+        end
+
+        BN["Binds with the actual navigation"]
+    end
+
+    subgraph ASP ["Animation System Prefab"]
+        1["State management"]
+        2["Lifecycle management"]
+        3["Capability dispatch management"]
+    end
+
+
+    subgraph CC["CAIF Core"]
+        1["Animation DSL"]
+        2["Animation utilities"]
+    end
+
+    ASP --> NAS
+    CC --> NAS
+    CC --> ASP
+```
 
 
 CAIF provides a package that contains just that, for Decompose navigation. The sample app is based on it, and you can see it in action here.
