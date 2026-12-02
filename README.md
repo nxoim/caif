@@ -40,7 +40,7 @@ class YourAnimation : BaseItemAnimation<YourAnimationContext>(), SpeedUpCapabili
             if (environment.direction == Ltr)
                 environment.viewportSize.width
             else
-                environment.viewportSize.width
+                -environment.viewportSize.width
     }
 
     override fun prepareSpeed(addedVelocity: Float) {
