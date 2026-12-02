@@ -89,7 +89,7 @@ flowchart LR
 ```
 
 
-CAIF provides a package that contains just that, for Decompose navigation. The sample app is based on it, and you can see it in action here.
+CAIF provides a package that contains just that, for Decompose navigation. The sample app is based on it, and you can see it in action [here](https://caif.nxoim.com/other/sample/).
 
 [badge-android]: http://img.shields.io/badge/-android-6EDB8D.svg?style=flat
 
