@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.util.fastAny
 import androidx.compose.ui.util.fastFilter
 import androidx.compose.ui.util.fastForEach
 import androidx.compose.ui.util.fastForEachIndexed
@@ -41,7 +42,7 @@ internal class StackOrchestrator<ItemType, Key : Any, Context, CreationContext>(
     private val cycleState = StackCycleState(resolver)
     private val externalAnimations = ExternalAnimationRegistry<Key>()
 
-    private var lastStackActedUpon = emptyList<ItemType>()
+    private var lastStackActedUpon by mutableStateOf(emptyList<ItemType>())
 
     // entries retain rendered items, including visible items whose
     // jobs have completed. insertion order is observed by
@@ -51,6 +52,9 @@ internal class StackOrchestrator<ItemType, Key : Any, Context, CreationContext>(
     private var keysCurrentlyAffectedByCycle = emptySet<Key>()
     private var activeCycleId = 0L
     private var capabilityCycleOpen = false
+
+    // whether a cycle was started, but not progressed yet
+    private var isCyclePending = false
     private var retainedRenderOrder = emptyList<Key>()
     private val itemCache = mutableScatterMapOf<Key, ItemType>()
 
@@ -61,7 +65,9 @@ internal class StackOrchestrator<ItemType, Key : Any, Context, CreationContext>(
 
     // observes snapshot updates to and drives two-phase transitions
     private val observationJob = scope.launch {
-        snapshotFlow { stack.value }
+        // gestures may act on a change first. if the stack goes
+        // back right after, nobody would notice without this
+        snapshotFlow { stack.value to lastStackActedUpon }
             .onStart {
                 // initialize Frame 0 without entrance animation.
                 cycleState.push(
@@ -70,7 +76,7 @@ internal class StackOrchestrator<ItemType, Key : Any, Context, CreationContext>(
                     recalculateEnteringToMoving = false
                 )
             }
-            .collect { currentStack ->
+            .collect { (currentStack, _) ->
                 if (lastStackActedUpon != currentStack) {
                     // mount new items in pre entered state and identify affected items
                     startCycle(currentStack)
@@ -155,6 +161,9 @@ internal class StackOrchestrator<ItemType, Key : Any, Context, CreationContext>(
         val stackBeforeCycle = cycleState.stack.current
         val keysBeforeCycle = cycleState.stack.currentKeys
         val itemsAndKeysBeforeCycle = cycleState.stack.currentKeyMap
+        // what an unfinished cycle moved or revealed waits
+        // for it to progress, which won't happen anymore
+        val abandonedKeys = if (isCyclePending) keysCurrentlyAffectedByCycle else emptySet()
         capabilityCycleOpen = false
         activeCycleId++
         // prepare new entering items as PreEntered on Frame 0
@@ -288,11 +297,35 @@ internal class StackOrchestrator<ItemType, Key : Any, Context, CreationContext>(
         }
         updateItemsToRender()
 
-        keysCurrentlyAffectedByCycle = newAffected
+        // not a part of this cycle, but they settle along with it
+        val (settlingKeys, leavingKeys) = abandonedKeys
+            .filter(renderJobs::containsKey)
+            .partition { it in cycleState.context.current }
+        leavingKeys.forEach(::finishLeaving)
+        keysCurrentlyAffectedByCycle = newAffected + settlingKeys
+        isCyclePending = true
         return newAffected
     }
 
+    // for items that were removed before the current cycle
+    private fun finishLeaving(key: Key) {
+        val animation = registry.get(key)
+        val context = cycleState.context.previous[key]
+        val job = createRenderJob(key) {
+            if (animation != null && context != null) animation.animateTo(context)
+        }
+        renderJobs.put(key, job)?.cancel()
+        job.start()
+    }
+
     private fun progressCycle(reuseSettledResolution: Boolean) {
+        if (stack.value.fastAny { resolver.keyFor(it) !in cycleState.stack.currentKeys }) {
+            // new items have to be mounted first
+            startCycle(stack.value)
+            return progressCycle(reuseSettledResolution = true)
+        }
+        isCyclePending = false
+
         val needsStackUpdate = cycleState.stack.current != stack.value
         if (needsStackUpdate) {
             cycleState.push(

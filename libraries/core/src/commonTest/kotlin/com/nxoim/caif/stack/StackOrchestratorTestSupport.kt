@@ -24,6 +24,7 @@ internal class RecordingStackAnimation(
     private val removalGate: CompletableDeferred<Unit>? = null,
     private val removalFailure: Throwable? = null,
     private val removalCancelled: CompletableDeferred<Unit>? = null,
+    private val isShown: (String) -> Boolean = { true },
 ) : ItemAnimation<StackTestContext> {
     override val modifier = Modifier
     val targets = mutableListOf<StackTestContext>()
@@ -45,7 +46,8 @@ internal class RecordingStackAnimation(
         }
     }
 
-    override fun willBeVisible(context: StackTestContext) = context is StackTestContext.Visible
+    override fun willBeVisible(context: StackTestContext) =
+        context is StackTestContext.Visible && isShown(context.item)
 
     override fun <T : Any> getAndSelectCapability(kClass: KClass<T>): T? = null
 }

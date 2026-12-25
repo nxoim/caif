@@ -153,6 +153,93 @@ class StackOrchestratorLifecycleTest {
         harness.orchestrator.dispose()
     }
 
+    /**
+     * What the gesture revealed has to be hidden again.
+     */
+    @Test
+    fun givenOpenInputCycle_whenStackChanges_thenItemsOnlyTheInputRevealedAreHiddenAgain() = runTest {
+        val stack = mutableStateOf(listOf("home", "task"))
+        val harness = createStackOrchestratorHarness(
+            scope = backgroundScope,
+            stack = stack,
+            animationFor = { RecordingStackAnimation(isShown = { it == stack.value.last() }) },
+        )
+        runCurrent()
+        assertEquals(setOf("task"), harness.renderedKeys())
+
+        harness.orchestrator.startCycle(Any::class)
+        assertEquals(setOf("home", "task"), harness.renderedKeys())
+
+        updateStack(stack, listOf("home", "task", "note"))
+        runCurrent()
+
+        assertEquals(setOf("note"), harness.renderedKeys())
+        harness.orchestrator.dispose()
+    }
+
+    /**
+     * A new item may arrive before that is observed.
+     */
+    @Test
+    fun givenOpenInputCycle_whenItEndsTogetherWithANewItemArriving_thenTheNewItemRenders() = runTest {
+        val stack = mutableStateOf(listOf("home", "task"))
+        val harness = createStackOrchestratorHarness(
+            scope = backgroundScope,
+            stack = stack,
+            animationFor = { RecordingStackAnimation(isShown = { it == stack.value.last() }) },
+        )
+        runCurrent()
+
+        harness.orchestrator.startCycle(Any::class)
+        updateStack(stack, listOf("login"))
+        harness.orchestrator.progressCycle(harness.orchestrator.currentCycleId)
+        runCurrent()
+
+        assertEquals(setOf("login"), harness.renderedKeys())
+        assertEquals(StackTestContext.Visible("login"), harness.animations.getValue("login").targets.last())
+        harness.orchestrator.dispose()
+    }
+
+    /**
+     * Only the gesture knows about its exit.
+     */
+    @Test
+    fun givenItemRemovedJustBeforeAnInputCycle_whenStackChangesAgain_thenItStillLeaves() = runTest {
+        val stack = mutableStateOf(listOf("home", "task"))
+        val harness = createStackOrchestratorHarness(backgroundScope, stack)
+        runCurrent()
+
+        updateStack(stack, listOf("home", "note"))
+        harness.orchestrator.startCycle(Any::class)
+        updateStack(stack, listOf("home"))
+        runCurrent()
+
+        assertEquals(StackTestContext.Removed, harness.animations.getValue("task").targets.last())
+        assertEquals(setOf("home"), harness.renderedKeys())
+        assertEquals(setOf("home"), harness.registry.animations.keys)
+        harness.orchestrator.dispose()
+    }
+
+    /**
+     * Only the gesture in between has seen the change.
+     */
+    @Test
+    fun givenInputCycleSawAChange_whenItIsRevertedBeforeBeingObserved_thenTheStackIsRestored() = runTest {
+        val stack = mutableStateOf(listOf("home"))
+        val harness = createStackOrchestratorHarness(backgroundScope, stack)
+        runCurrent()
+
+        updateStack(stack, listOf("home", "task"))
+        harness.orchestrator.startCycle(Any::class)
+        harness.orchestrator.progressCycle(harness.orchestrator.currentCycleId)
+        updateStack(stack, listOf("home"))
+        runCurrent()
+
+        assertEquals(listOf("home"), harness.orchestrator.targetStackKeys)
+        assertEquals(setOf("home"), harness.renderedKeys())
+        harness.orchestrator.dispose()
+    }
+
     /** Emptying a stack clears its rendered entries, and a later stack can populate the same orchestrator. */
     @Test
     fun givenEmptyStack_whenRepopulated_thenOnlyNewItemsRender() = runTest {
