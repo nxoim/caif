@@ -19,6 +19,7 @@ import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.unit.Velocity
+import androidx.compose.ui.util.fastAny
 import androidx.compose.ui.util.fastFilter
 import androidx.compose.ui.util.fastFirstOrNull
 import kotlin.math.abs
@@ -350,7 +351,10 @@ private suspend fun AwaitPointerEventScope.awaitGesturePickup(
         val pressedChanges = event.changes.fastFilter { it.pressed }
         if (pressedChanges.isEmpty()) return null
 
-        if (event.changes.all { !it.isConsumed }) {
+        // others may not consume events without movement, like
+        // tiny trackpad scrolls. that doesn't mean they gave up
+        val hasMoved = pressedChanges.fastAny { it.positionChangeIgnoreConsumed() != Offset.Zero }
+        if (hasMoved && event.changes.all { !it.isConsumed }) {
             val change = pressedChanges.firstOrNull { it.id == pointer } ?: pressedChanges.first()
             pointer = change.id
             return GesturePickup(
@@ -419,6 +423,9 @@ private suspend inline fun AwaitPointerEventScope.awaitDragOrUp(
             }
         } else if (hasDragged(dragEvent)) {
             return dragEvent
+        } else {
+            // scrollable content takes over unclaimed gestures
+            dragEvent.consume()
         }
     }
 }
