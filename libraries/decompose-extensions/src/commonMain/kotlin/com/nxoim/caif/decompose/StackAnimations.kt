@@ -2,6 +2,9 @@ package com.nxoim.caif.decompose
 
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -16,6 +19,8 @@ import com.nxoim.caif.core.BaseItemAnimation
 import com.nxoim.caif.core.animateFloat
 import com.nxoim.caif.core.animateOffset
 import com.nxoim.caif.prefabs.stack.StackItemPosition
+import com.nxoim.caif.prefabs.stack.TargetProximityCapability
+import com.nxoim.caif.prefabs.stack.calculateProximity
 import com.nxoim.caif.prefabs.stack.isTopmost
 import com.nxoim.caif.springs.smooth
 import com.nxoim.caif.springs.springA
@@ -29,28 +34,27 @@ class CupertinoStackAnimation(
     overlayAlphaPerDepth: Float = CupertinoOverlayAlphaPerDepthDefault,
     slideSpec: StackAnimationContext.() -> AnimationSpec<Offset> = {
         if (position is StackItemPosition.Removed) {
-            smooth(duration = CupertinoSlideDurationDefault * 0.9, visibilityThreshold = Offset.VisibilityThreshold)
+            smooth(
+                duration = CupertinoSlideDurationDefault * 0.9,
+                visibilityThreshold = Offset.VisibilityThreshold
+            )
         } else {
-            springA(duration = CupertinoSlideDurationDefault, visibilityThreshold = Offset.VisibilityThreshold)
+            springA(
+                duration = CupertinoSlideDurationDefault,
+                visibilityThreshold = Offset.VisibilityThreshold
+            )
         }
     },
     overlayAlphaSpec: StackAnimationContext.() -> AnimationSpec<Float> = {
         springA(duration = CupertinoSlideDurationDefault)
     },
-) : BaseItemAnimation<StackAnimationContext>(), SwipeCapability {
+) : BaseItemAnimation<StackAnimationContext>(),
+    SwipeCapability,
+    TargetProximityCapability<StackAnimationContext> {
     private val slide = animateOffset(
         spec = slideSpec,
         stopOnTargetReached = { position is StackItemPosition.Removed },
-        value = {
-            when (val currentPosition = position) {
-                StackItemPosition.PreEntered,
-                StackItemPosition.Removed -> Offset(environment.viewportSize.width, 0f)
-                is StackItemPosition.Inside -> Offset(
-                    (-environment.viewportSize.width * 0.3f) * currentPosition.index,
-                    0f,
-                )
-            }
-        },
+        value = { cupertinoSlideOffset() },
     )
 
     private val overlayAlpha = animateFloat(
@@ -76,6 +80,13 @@ class CupertinoStackAnimation(
 
     override fun StackAnimationContext.isVisibleWhen() = position.isTopmost
 
+    override fun proximity(
+        to: StackAnimationContext,
+        from: StackAnimationContext?
+    ) = calculateProximity(slide.value.x, to, from ?: currentContext) {
+        cupertinoSlideOffset().x
+    }
+
     context(density: Density)
     override fun onSwipeUpdate(delta: Offset) {
         slide.value = updatedCupertinoSlideOffset(
@@ -92,17 +103,25 @@ class CupertinoStackAnimation(
 
 class MaterialStackAnimation(
     horizontalBiasSpec: StackAnimationContext.() -> AnimationSpec<Float> = {
-        smooth(duration = MaterialSpringDurationDefault, visibilityThreshold = 1f / environment.viewportSize.width)
+        smooth(
+            duration = MaterialSpringDurationDefault,
+            visibilityThreshold = 1f / environment.viewportSize.width
+        )
     },
     verticalDeltaSpec: StackAnimationContext.() -> AnimationSpec<Float> = {
         smooth(duration = MaterialSpringDurationDefault, visibilityThreshold = 1f)
     },
     scaleSpec: StackAnimationContext.() -> AnimationSpec<Float> = {
-        smooth(duration = MaterialSpringDurationDefault, visibilityThreshold = 1f / environment.viewportSize.width)
+        smooth(
+            duration = MaterialSpringDurationDefault,
+            visibilityThreshold = 1f / environment.viewportSize.width
+        )
     },
     alphaSpec: StackAnimationContext.() -> AnimationSpec<Float> = { smooth(duration = MaterialSpringDurationDefault) },
     overlayAlphaSpec: StackAnimationContext.() -> AnimationSpec<Float> = { smooth(duration = MaterialSpringDurationDefault) },
-) : BaseItemAnimation<StackAnimationContext>(), PredictiveBackCapability {
+) : BaseItemAnimation<StackAnimationContext>(),
+    PredictiveBackCapability,
+    TargetProximityCapability<StackAnimationContext> {
     private val velocityTracker = VelocityTracker()
     private var trackingStart: TimeMark? = null
     private var previousTouchPosition = Offset.Zero
@@ -119,7 +138,7 @@ class MaterialStackAnimation(
 
     private val animatedScaleFraction = animateFloat(
         spec = scaleSpec,
-        value = { if (position is StackItemPosition.Removed) PredictiveBackScaleAtFullProgress else 1f },
+        value = { materialScale() },
     )
 
     private val animatedAlpha = animateFloat(
@@ -132,6 +151,13 @@ class MaterialStackAnimation(
         spec = overlayAlphaSpec,
         value = { 0f },
     )
+
+    // the item only previews where it is going
+    override val isDragged get() = false
+
+    // keys have no touch position. the preview just plays,
+    // too fast for anything to travel along
+    private var isTouched by mutableStateOf(false)
 
     private val isTopmost get() = currentContext?.position?.isTopmost == true
     private var swipeEdge = BackEvent.SwipeEdge.UNKNOWN
@@ -164,6 +190,14 @@ class MaterialStackAnimation(
 
     override fun StackAnimationContext.isVisibleWhen() = position.isTopmost
 
+    override fun proximity(
+        to: StackAnimationContext,
+        from: StackAnimationContext?
+    ) = if (isTouched)
+        calculateProximity(animatedScaleFraction.value, to, from ?: currentContext) { materialScale() }
+    else
+        0f
+
     override fun onStart(
         progress: Float,
         touchPosition: Offset,
@@ -172,15 +206,19 @@ class MaterialStackAnimation(
         velocityTracker.resetTracking()
         trackingStart = TimeSource.Monotonic.markNow()
         previousTouchPosition = touchPosition
+        isTouched = touchPosition != Offset.Zero
         this.swipeEdge = swipeEdge
         currentHorizontalBias = predictiveBackHorizontalBias(progress, swipeEdge)
         currentUnderlyingHorizontalBias = predictiveBackUnderlyingHorizontalBias()
         currentVerticalOffset = 0f
 
-        animatedHorizontalBias.value = if (isTopmost) currentHorizontalBias else currentUnderlyingHorizontalBias
-        animatedScaleFraction.value = if (isTopmost) predictiveBackScale(progress) else predictiveBackUnderlyingScale(progress)
+        animatedHorizontalBias.value =
+            if (isTopmost) currentHorizontalBias else currentUnderlyingHorizontalBias
+        animatedScaleFraction.value =
+            if (isTopmost) predictiveBackScale(progress) else predictiveBackUnderlyingScale(progress)
         animatedVerticalDelta.value = currentVerticalOffset
-        animatedOverlayAlpha.value = if (isTopmost) 0f else predictiveBackUnderlyingOverlayAlpha(progress)
+        animatedOverlayAlpha.value =
+            if (isTopmost) 0f else predictiveBackUnderlyingOverlayAlpha(progress)
         record(progress, touchPosition.y)
     }
 
@@ -225,6 +263,16 @@ class MaterialStackAnimation(
     }
 }
 
+private fun StackAnimationContext.cupertinoSlideOffset(): Offset =
+    when (val currentPosition = position) {
+        StackItemPosition.PreEntered,
+        StackItemPosition.Removed -> Offset(environment.viewportSize.width, 0f)
+        is StackItemPosition.Inside -> Offset(
+            (-environment.viewportSize.width * 0.3f) * currentPosition.index,
+            0f,
+        )
+    }
+
 private fun updatedCupertinoSlideOffset(
     current: Offset,
     delta: Offset,
@@ -243,6 +291,9 @@ private fun cupertinoOverlayAlpha(
     is StackItemPosition.Inside ->
         (position.index * overlayAlphaPerDepth).coerceAtMost(1f)
 }
+
+private fun StackAnimationContext.materialScale(): Float =
+    if (position is StackItemPosition.Removed) PredictiveBackScaleAtFullProgress else 1f
 
 private fun predictiveBackScale(progress: Float): Float =
     1f - (1f - PredictiveBackScaleAtFullProgress) * progress.coerceIn(0f, 1f)
