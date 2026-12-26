@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.nxoim.caif.shared.keepNaturalSize
 import com.nxoim.sample.model.KanbanCategory
 import com.nxoim.sample.ui.common.KanbanDefaults
 
@@ -39,7 +40,9 @@ internal fun CategoryCard(
         ),
     ) {
         Column(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .keepNaturalSize()
+                .fillMaxSize(),
         ) {
             Row(
                 modifier = Modifier

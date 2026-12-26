@@ -12,8 +12,8 @@ import androidx.compose.ui.unit.Constraints
 
 /**
  * Keeps the layout of the content as if the shared element
- * around it wasn't in flight. So text doesn't reflow while a
- * [SharedContentSizing.Remeasure]d background grows.
+ * around it wasn't in flight, skips to lookahead. So text doesn't
+ * reflow while a [SharedContentSizing.Remeasure]d  background grows.
  */
 fun Modifier.keepNaturalSize(): Modifier = this then KeepNaturalSizeElement
 

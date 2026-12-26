@@ -1,11 +1,9 @@
 package com.nxoim.sample.ui.composer
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import com.nxoim.caif.decompose.DecomposeStack
-import com.nxoim.sample.ui.common.sharedtransition.LocalAnimatedVisibilityScope
-import com.nxoim.sample.ui.common.sharedtransition.sharedBounds
+import com.nxoim.caif.shared.sharedElement
 
 @Composable
 internal fun TaskComposerStackHost(
@@ -16,20 +14,18 @@ internal fun TaskComposerStackHost(
         stack = component.stack,
         backHandler = component.backHandler,
         onPop = component.navigation::navigateBack,
-        modifier = Modifier.sharedBounds(sharedElementKey),
+        modifier = Modifier.sharedElement(sharedElementKey),
     ) { child ->
-        CompositionLocalProvider(LocalAnimatedVisibilityScope provides this) {
-            when (child) {
-                ComposerChild.Writing -> WritingScreen(
-                    controller = component.model,
-                    onBack = component.navigation::navigateBack,
-                )
+        when (child) {
+            ComposerChild.Writing -> WritingScreen(
+                controller = component.model,
+                onBack = component.navigation::navigateBack,
+            )
 
-                is ComposerChild.CategorySelection -> CategorySelectionScreen(
-                    controller = child.component.model,
-                    onBack = component.navigation::navigateBack,
-                )
-            }
+            is ComposerChild.CategorySelection -> CategorySelectionScreen(
+                controller = child.component.model,
+                onBack = component.navigation::navigateBack,
+            )
         }
     }
 }

@@ -5,6 +5,7 @@ package com.nxoim.sample.ui.task
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.core.updateTransition
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,12 +27,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.nxoim.caif.shared.sharedElement
 import com.nxoim.sample.model.KanbanNote
 import com.nxoim.sample.ui.common.ErrorState
 import com.nxoim.sample.ui.common.LoadState
 import com.nxoim.sample.ui.common.LoadingState
 import com.nxoim.sample.ui.common.NotFoundState
-import com.nxoim.sample.ui.common.sharedtransition.sharedBounds
 import kotlinx.coroutines.flow.StateFlow
 
 internal interface NoteController {
@@ -53,7 +54,8 @@ internal fun NoteViewerScreen(
         contentKey = { it::class },
         modifier = Modifier
             .fillMaxSize()
-            .sharedBounds(sharedElementKey)
+            .sharedElement(sharedElementKey)
+            .background(MaterialTheme.colorScheme.background)
     ) { note ->
         when (note) {
             is LoadState.Loading -> LoadingState()

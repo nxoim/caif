@@ -23,6 +23,7 @@ internal data class TaskRecord(
     val title: String,
     val description: String,
     val status: TaskStatus = TaskStatus.Open,
+    val hasPicture: Boolean = false,
 )
 
 internal data class NoteRecord(
@@ -44,7 +45,13 @@ internal fun categoryModel(record: CategoryRecord) =
     KanbanCategory(record.id, record.title, record.subtitle, record.tasks.map(::taskModel))
 
 internal fun taskModel(record: TaskRecord) =
-    KanbanTask(record.id, record.title, record.description, record.status)
+    KanbanTask(
+        id = record.id,
+        title = record.title,
+        description = record.description,
+        status = record.status,
+        hasPicture = record.hasPicture,
+    )
 
 internal fun noteModel(record: NoteRecord) = KanbanNote(record.id, record.title, record.text)
 
@@ -68,7 +75,8 @@ internal fun seedBoard() = BoardRecord(
                 TaskRecord(
                     "task-3",
                     "Custom spring builders",
-                    "Physics-first spring specs for seamless, interruptible motion."
+                    "Physics-first spring specs for seamless, interruptible motion.",
+                    hasPicture = true,
                 ),
                 TaskRecord(
                     "task-4",
