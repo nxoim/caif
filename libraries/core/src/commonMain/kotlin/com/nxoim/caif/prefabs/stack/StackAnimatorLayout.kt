@@ -18,6 +18,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.util.fastForEach
+import com.nxoim.caif.shared.ProvideSharedElementPresence
 
 
 /**
@@ -111,6 +112,7 @@ fun <ItemType, Key : Any, Context> StackAnimatorLayout(
             val parentIsVisible = LocalStackItemIsVisible.current
             val isItemVisible = parentIsVisible && transition.isItemVisible(itemKey)
             val shouldRetainForTransition = retainWhileTransitionRunning(itemKey, item)
+            val presence = remember(animator, itemKey) { StackItemPresence(animator, itemKey) }
 
             DisposableEffect(
                 animator,
@@ -142,7 +144,9 @@ fun <ItemType, Key : Any, Context> StackAnimatorLayout(
             Layout(
                 content = {
                     CompositionLocalProvider(LocalStackItemIsVisible provides isItemVisible) {
-                        content(animatedVisibilityScope, itemKey, item)
+                        ProvideSharedElementPresence(presence) {
+                            content(animatedVisibilityScope, itemKey, item)
+                        }
                     }
                 },
                 modifier = modifier.then(animation.modifier)

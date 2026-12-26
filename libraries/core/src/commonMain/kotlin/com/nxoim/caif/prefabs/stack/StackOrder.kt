@@ -13,6 +13,10 @@ enum class StackOrder {
         TopmostLast -> stack.lastOrNull()
     }
 
+    internal fun <Item> itemAtDepth(stack: List<Item>, depth: Int): Item? =
+        stack.getOrNull(depthFromTop(depth, stack.lastIndex))
+
+    // works both ways, so this is also the index at a depth
     internal fun depthFromTop(index: Int, lastIndex: Int): Int = when (this) {
         TopmostFirst -> index
         TopmostLast -> lastIndex - index

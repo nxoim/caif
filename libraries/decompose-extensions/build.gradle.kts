@@ -30,5 +30,9 @@ kotlin {
             implementation(kotlin("test"))
             implementation(libs.kotlinx.coroutines.test)
         }
+        jvmTest.dependencies {
+            // for tests with ImageComposeScene
+            implementation(compose.desktop.currentOs)
+        }
     }
 }
