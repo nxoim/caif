@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
@@ -139,6 +140,7 @@ class TaskSwipeActionsState internal constructor(
     private var actionGroupWidthPx by mutableIntStateOf(0)
     private var containerWidthPx by mutableIntStateOf(0)
     private val revealDirection = if (layoutDirection == LayoutDirection.Ltr) -1f else 1f
+    private var draggedOffsetX = 0f
     private var settleJob: Job? = null
     private var dismissalJob: Job? = null
 
@@ -159,24 +161,56 @@ class TaskSwipeActionsState internal constructor(
         containerWidthPx = width
     }
 
-    fun onSwipeDelta(deltaX: Float) {
+    fun onSwipeStart() {
         settleJob?.cancel()
-        foregroundOffsetX += deltaX
+        draggedOffsetX = foregroundOffsetX
     }
 
+    /**
+     * Returns how far the row moved, as there is nothing
+     * to reveal on the other side.
+     */
+    fun onSwipeDelta(deltaX: Float): Float {
+        val previous = foregroundOffsetX
+        draggedOffsetX += deltaX
+        foregroundOffsetX =
+            (draggedOffsetX * revealDirection).coerceAtLeast(0f) * revealDirection
+
+        return foregroundOffsetX - previous
+    }
+
+    context(density: Density)
     fun onSwipeEnd(velocity: Velocity) {
-        val revealOffset = revealDirection * actionGroupWidthPx
-        val target = if (
-            actionGroupWidthPx > 0 && foregroundOffsetX * revealDirection >= actionGroupWidthPx / 2f
-        ) {
-            revealOffset
-        } else {
-            0f
+        val distance = foregroundOffsetX * revealDirection
+        val speed = velocity.x * revealDirection
+        val flingSpeed = with(density) { FlingVelocity.toPx() }
+        val isPastActions = actionGroupWidthPx > 0 && distance > actionGroupWidthPx
+
+        val isDismissed = isPastActions &&
+                speed > -flingSpeed &&
+                (distance >= with(density) { DismissDistance.toPx() } ||
+                        speed >= with(density) { DismissVelocity.toPx() })
+
+        val isRevealed = when {
+            speed >= flingSpeed -> true
+            speed <= -flingSpeed -> isPastActions
+            else -> distance >= actionGroupWidthPx / 2f
         }
-        settleTo(target, velocity.x)
+
+        when {
+            isDismissed -> dismiss(TaskSwipeAction.Archive, velocity.x)
+            isRevealed -> settleTo(revealDirection * actionGroupWidthPx, velocity.x)
+            else -> settleTo(0f, velocity.x)
+        }
     }
 
-    fun dismiss(action: TaskSwipeAction) {
+    // never archives, as nobody let go on purpose
+    fun onSwipeCancel() {
+        val isRevealed = foregroundOffsetX * revealDirection >= actionGroupWidthPx / 2f
+        settleTo(if (isRevealed) revealDirection * actionGroupWidthPx else 0f, 0f)
+    }
+
+    fun dismiss(action: TaskSwipeAction, initialVelocity: Float = 0f) {
         if (dismissalJob?.isActive == true) return
 
         settleJob?.cancel()
@@ -186,6 +220,7 @@ class TaskSwipeActionsState internal constructor(
                     animate(
                         initialValue = foregroundOffsetX,
                         targetValue = revealDirection * containerWidthPx,
+                        initialVelocity = initialVelocity,
                         animationSpec = settleMotionSpec,
                     ) { value, _ ->
                         foregroundOffsetX = value
@@ -228,6 +263,12 @@ class TaskSwipeActionsState internal constructor(
         }
     }
 }
+
+// per second
+private val FlingVelocity = 400.dp
+private val DismissVelocity = 1600.dp
+
+private val DismissDistance = 256.dp
 
 enum class TaskSwipeAction {
     Archive,

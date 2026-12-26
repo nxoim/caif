@@ -17,7 +17,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
 import com.nxoim.caif.prefabs.list.rememberCollectionSwipeAnimator
 import com.nxoim.caif.swipeable.SwipeConstraint
@@ -33,6 +35,7 @@ import com.nxoim.sample.ui.common.KanbanDefaults
 import com.nxoim.sample.ui.common.ListItemShape
 import com.nxoim.sample.ui.common.SharedElementKeyFactory
 import com.nxoim.sample.ui.common.TaskRow
+import com.nxoim.sample.ui.common.shrinkInBackground
 import com.nxoim.sample.ui.tasks.components.CategoryHeader
 import com.nxoim.sample.ui.tasks.components.MagneticListAnimationContext
 import com.nxoim.sample.ui.tasks.components.TaskSwipeAction
@@ -70,6 +73,7 @@ internal fun TaskListScreen(
         )
 
         Scaffold(
+            modifier = Modifier.shrinkInBackground(),
             topBar = {
                 CenterAlignedTopAppBar(
                     title = { Text("Category") },
@@ -128,9 +132,51 @@ internal fun TaskListScreen(
                                 },
                             )
 
+                            val startConstraint = SwipeConstraint.start()
+                            val horizontalConstraint = SwipeConstraint.horizontal(tolerance = 120f)
+                            // read when touched, as a new constraint
+                            // would restart the gesture
+                            val detectionConstraint = remember(
+                                swipeActionsState,
+                                startConstraint,
+                                horizontalConstraint,
+                            ) {
+                                SwipeConstraint { angle ->
+                                    val constraint = if (swipeActionsState.isIdle)
+                                        startConstraint
+                                    else
+                                        horizontalConstraint
+
+                                    constraint.classify(angle)
+                                }
+                            }
+
                             TaskSwipeActions(
                                 state = swipeActionsState,
-                                modifier = animator.modifierFor(task.id),
+                                modifier = Modifier
+                                    .swipeable(
+                                        detectionConstraint = detectionConstraint,
+                                        confirmationConstraint = SwipeConstraint.all(),
+                                        thresholds = AnyRelease,
+                                        onStart = {
+                                            swipeActionsState.onSwipeStart()
+                                            animator.onStart(task.id)
+                                        },
+                                        onProgress = { delta, _, _ ->
+                                            val moved = swipeActionsState.onSwipeDelta(delta.x)
+                                            animator.dispatchSwipeUpdate(Offset(moved, 0f))
+                                        },
+                                        onConfirm = { velocity, _ ->
+                                            swipeActionsState.onSwipeEnd(velocity)
+                                            animator.dispatchSwipeEnd(velocity)
+                                            animator.onEnd()
+                                        },
+                                        onCancel = {
+                                            swipeActionsState.onSwipeCancel()
+                                            animator.onEnd()
+                                        },
+                                    )
+                                    .then(animator.modifierFor(task.id)),
                             ) {
                                 TaskRow(
                                     task = task,
@@ -138,32 +184,10 @@ internal fun TaskListScreen(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .padding(
-                                            horizontal = 16.dp,
-                                            vertical = KanbanDefaults.listItemSpacing,
-                                        )
-                                        .swipeable(
-                                            detectionConstraint = SwipeConstraint.start(),
-                                            thresholds = SwipeThresholds.Default.copy(
-                                                confirmationMinDistance =
-                                                    TaskSwipeDistanceConfirmationLimit,
-                                            ),
-                                            onStart = {
-                                                animator.onStart(task.id)
-                                            },
-                                            onProgress = { delta, _, _ ->
-                                                swipeActionsState.onSwipeDelta(delta.x)
-                                                animator.dispatchSwipeUpdate(delta)
-                                            },
-                                            onConfirm = { velocity, _ ->
-                                                animator.dispatchSwipeEnd(velocity)
-                                                animator.onEnd()
-                                                swipeActionsState.dismiss(TaskSwipeAction.Archive)
-                                            },
-                                            onCancel = { velocity ->
-                                                swipeActionsState.onSwipeEnd(velocity)
-                                                animator.dispatchSwipeEnd(velocity)
-                                                animator.onEnd()
-                                            },
+                                            start = 16.dp,
+                                            end = 16.dp,
+                                            // a part of the row, to collapse with it
+                                            bottom = KanbanDefaults.listItemSpacing,
                                         ),
                                     sharedKey = sharedElementKeys.task(task.id),
                                     onClick = { onTask(task.id) },
@@ -185,4 +209,8 @@ internal interface TaskListController {
     fun deleteTask(taskId: String): Boolean
 }
 
-private val TaskSwipeDistanceConfirmationLimit = 256.dp
+// the row decides what a release means
+private val AnyRelease = SwipeThresholds.Default.copy(
+    confirmationMinDistance = 0.dp,
+    confirmationVelocity = 0.1.dp,
+)

@@ -41,6 +41,7 @@ import com.nxoim.sample.ui.common.ListItemShape
 import com.nxoim.sample.ui.common.SharedElementKeyFactory
 import com.nxoim.sample.ui.common.TaskRow
 import com.nxoim.sample.ui.common.sharedtransition.CategoryTransition
+import com.nxoim.sample.ui.common.shrinkInBackground
 import kotlinx.coroutines.flow.StateFlow
 
 internal interface BoardController {
@@ -69,6 +70,7 @@ internal fun BoardScreen(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
+                modifier = Modifier.shrinkInBackground(),
                 title = { Text("Flow") },
                 actions = {
                     IconButton(onClick = controller::reset) {
@@ -82,10 +84,12 @@ internal fun BoardScreen(
 
             FloatingActionButton(
                 onClick = onComposer,
-                modifier = Modifier.sharedElement(sharedElementKeys.composer()) {
-                    shape = buttonShape
-                    if (isInFlight) shadowElevation = 6.dp.toPx()
-                },
+                modifier = Modifier
+                    .shrinkInBackground()
+                    .sharedElement(sharedElementKeys.composer()) {
+                        shape = buttonShape
+                        if (isInFlight) shadowElevation = 6.dp.toPx()
+                    },
             ) {
                 Icon(
                     imageVector = Icons.Default.Add,
@@ -113,7 +117,10 @@ internal fun BoardScreen(
                         openTaskCount = categoryState.openTaskCount,
                         doneTaskCount = categoryState.doneTaskCount,
                         onCategory = { onCategory(category.id) },
+                        // not the row, as it would be cut off
+                        // before the edge of the screen
                         modifier = Modifier
+                            .shrinkInBackground()
                             .width(320.dp)
                             .sharedElement(
                                 key = sharedElementKeys.category(category.id),

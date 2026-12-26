@@ -14,10 +14,10 @@ val LocalSharedElementsEnabled = compositionLocalOf { true }
  */
 val CategoryTransition = SharedElementTransition(movesAsOne = true)
 
-private val onePixelRect = Rect(1f, 1f, 1f, 1f)
+private val halfPixelRect = Rect(0.5f, 0.5f, 0.5f, 0.5f)
 
 val FlowSharedElementTransition = SharedElementTransition(
-    bounds = fastSpring(visibilityThreshold = onePixelRect),
+    bounds = fastSpring(visibilityThreshold = halfPixelRect),
     layer = fastSmoothSpring(),
     content = followBounds(otherwise = fastSmoothSpring()),
     boundsFollowGestures = false,

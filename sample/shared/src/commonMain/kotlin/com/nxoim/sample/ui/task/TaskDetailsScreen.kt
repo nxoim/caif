@@ -34,6 +34,7 @@ import com.nxoim.sample.model.KanbanTask
 import com.nxoim.sample.ui.common.KanbanDefaults
 import com.nxoim.sample.ui.common.ListItemShape
 import com.nxoim.sample.ui.common.SpinningTaskPicture
+import com.nxoim.sample.ui.common.shrinkInBackground
 
 @Composable
 internal fun TaskDetailContent(
@@ -46,6 +47,7 @@ internal fun TaskDetailContent(
     onNote: (String) -> Unit,
 ) {
     Scaffold(
+        modifier = Modifier.shrinkInBackground(),
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text("Task") },
