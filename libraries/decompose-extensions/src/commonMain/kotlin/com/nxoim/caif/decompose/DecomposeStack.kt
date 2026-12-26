@@ -118,6 +118,7 @@ fun <Configuration : Any, Child : Any> DecomposeStack(
                 .decomposeKeyBackHandler(
                     canPop = stackState.value.size > 1,
                     onPop = onPop,
+                    topmostKey = { stackState.value.lastOrNull()?.configuration },
                     predictiveBackDispatcher = predictiveBackDispatcher,
                 )
                 .focusable()
