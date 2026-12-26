@@ -1,7 +1,6 @@
 package com.nxoim.caif.decompose
 
 import androidx.compose.animation.core.AnimationSpec
-import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -31,22 +30,19 @@ import kotlin.time.TimeSource
 
 
 class CupertinoStackAnimation(
-    overlayAlphaPerDepth: Float = CupertinoOverlayAlphaPerDepthDefault,
+    private val overlayAlphaPerDepth: Float = CupertinoOverlayAlphaPerDepthDefault,
     slideSpec: StackAnimationContext.() -> AnimationSpec<Offset> = {
-        if (position is StackItemPosition.Removed) {
-            smooth(
-                duration = CupertinoSlideDurationDefault * 0.9,
-                visibilityThreshold = Offset.VisibilityThreshold
-            )
-        } else {
-            springA(
-                duration = CupertinoSlideDurationDefault,
-                visibilityThreshold = Offset.VisibilityThreshold
-            )
-        }
+        springA(
+            duration = CupertinoSlideDurationDefault.let { if (position is StackItemPosition.Removed) it * 0.95 else it},
+            bounce =  if (position is StackItemPosition.Removed) 0.1f else 0f,
+            visibilityThreshold = HalfPixel
+        )
     },
     overlayAlphaSpec: StackAnimationContext.() -> AnimationSpec<Float> = {
-        springA(duration = CupertinoSlideDurationDefault)
+        springA(
+            duration = CupertinoSlideDurationDefault,
+            visibilityThreshold = CupertinoOverlayAlphaThreshold
+        )
     },
 ) : BaseItemAnimation<StackAnimationContext>(),
     SwipeCapability,
@@ -66,7 +62,7 @@ class CupertinoStackAnimation(
         .drawWithContent {
             drawContent()
             if (overlayAlpha.value > 0f) {
-                drawRect(Color.Black.copy(alpha = overlayAlpha.value))
+                drawRect(Color.Black.copy(alpha = overlayAlpha.value.coerceAtMost(1f)))
             }
         }
         .layout { measurable, constraints ->
@@ -89,15 +85,25 @@ class CupertinoStackAnimation(
 
     context(density: Density)
     override fun onSwipeUpdate(delta: Offset) {
-        slide.value = updatedCupertinoSlideOffset(
-            current = slide.value,
-            delta = delta,
-        )
+        val context = currentContext ?: return
+        val width = context.environment.viewportSize.width
+        val parallax = context.cupertinoParallax()
+        val rest = context.cupertinoSlideOffset().x
+        val x = (slide.value.x + delta.x * parallax).coerceIn(rest, rest + width * parallax)
+
+        slide.value = Offset(x, 0f)
+        if (!context.position.isTopmost)
+            overlayAlpha.value = overlayAlphaPerDepth * -x / (width * CupertinoParallax)
     }
 
     context(density: Density)
     override fun onSwipeEnd(velocity: Velocity) {
-        slide.prepareVelocity(Offset(velocity.x, 0f))
+        val context = currentContext ?: return
+        slide.prepareVelocity(Offset(velocity.x * 1.5f, 0f))
+        if (!context.position.isTopmost)
+            overlayAlpha.prepareVelocity(
+                -overlayAlphaPerDepth * velocity.x / context.environment.viewportSize.width
+            )
     }
 }
 
@@ -105,7 +111,7 @@ class MaterialStackAnimation(
     horizontalBiasSpec: StackAnimationContext.() -> AnimationSpec<Float> = {
         smooth(
             duration = MaterialSpringDurationDefault,
-            visibilityThreshold = 1f / environment.viewportSize.width
+            visibilityThreshold = halfPixelBias
         )
     },
     verticalDeltaSpec: StackAnimationContext.() -> AnimationSpec<Float> = {
@@ -114,7 +120,7 @@ class MaterialStackAnimation(
     scaleSpec: StackAnimationContext.() -> AnimationSpec<Float> = {
         smooth(
             duration = MaterialSpringDurationDefault,
-            visibilityThreshold = 1f / environment.viewportSize.width
+            visibilityThreshold = halfPixelBias
         )
     },
     alphaSpec: StackAnimationContext.() -> AnimationSpec<Float> = { smooth(duration = MaterialSpringDurationDefault) },
@@ -266,20 +272,19 @@ class MaterialStackAnimation(
 private fun StackAnimationContext.cupertinoSlideOffset(): Offset =
     when (val currentPosition = position) {
         StackItemPosition.PreEntered,
-        StackItemPosition.Removed -> Offset(environment.viewportSize.width, 0f)
+        StackItemPosition.Removed -> Offset(environment.viewportSize.width * 1.05f, 0f)
         is StackItemPosition.Inside -> Offset(
-            (-environment.viewportSize.width * 0.3f) * currentPosition.index,
+            (-environment.viewportSize.width * CupertinoParallax) * currentPosition.index,
             0f,
         )
     }
 
-private fun updatedCupertinoSlideOffset(
-    current: Offset,
-    delta: Offset,
-): Offset {
-    val factor = if (current.x > 0f) 1f else 0.2f
-    return Offset(current.x + delta.x * factor, 0f)
-}
+private fun StackAnimationContext.cupertinoParallax() =
+    if (position is StackItemPosition.Inside && !position.isTopmost)
+        CupertinoParallax
+    else
+        1f
+
 
 private fun cupertinoOverlayAlpha(
     position: StackItemPosition,
@@ -324,10 +329,17 @@ private fun predictiveBackUnderlyingHorizontalBias(): Float =
 private val CupertinoSlideDurationDefault = 320.milliseconds
 private val MaterialSpringDurationDefault = 300.milliseconds
 
-private const val CupertinoOverlayAlphaPerDepthDefault = 0.3f
+// leaves the screen at speed instead of slowing down
+// at its edge. nothing is seen of the bounce itself
+private const val CupertinoParallax = 0.3f
+private const val CupertinoOverlayAlphaPerDepthDefault = 0.1f
+private const val CupertinoOverlayAlphaThreshold = 0.001f
 private const val PredictiveBackScaleAtFullProgress = 0.85f
 private const val PredictiveBackUnderlyingScaleAtFullProgress = 0.90f
 private const val PredictiveBackHorizontalOffsetAtFullProgress = 0.15f
 private const val PredictiveBackUnderlyingHorizontalOffset = 0.20f
 private const val PredictiveBackUnderlyingInitialOverlayAlpha = 0.25f
 private const val PredictiveBackVerticalDamping = 10f
+private val HalfPixel = Offset(0.5f, 0.5f)
+private val StackAnimationContext.halfPixelBias: Float
+    get() = 0.5f / environment.viewportSize.width
