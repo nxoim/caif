@@ -13,6 +13,7 @@ data class KanbanTask(
     val title: String,
     val description: String,
     val status: TaskStatus = TaskStatus.Open,
+    val hasPicture: Boolean = false,
 )
 
 data class KanbanCategory(

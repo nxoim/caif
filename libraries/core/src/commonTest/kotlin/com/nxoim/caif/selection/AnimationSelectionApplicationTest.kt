@@ -16,6 +16,7 @@ import com.nxoim.caif.prefabs.stack.ContextResolver
 import com.nxoim.caif.prefabs.stack.ItemAnimationRegistry
 import com.nxoim.caif.prefabs.stack.RenderOrderStrategy
 import com.nxoim.caif.prefabs.stack.StackOrchestrator
+import com.nxoim.caif.prefabs.stack.StackOrder
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent
@@ -47,6 +48,7 @@ class AnimationSelectionApplicationTest {
         val orchestrator = StackOrchestrator(
             scope = backgroundScope,
             stack = stack,
+            stackOrder = StackOrder.TopmostLast,
             registry = ItemAnimationRegistry(factory),
             resolver = SelectionContextResolver,
             affectedItemsPolicy = policy,
@@ -86,6 +88,7 @@ class AnimationSelectionApplicationTest {
         val orchestrator = StackOrchestrator(
             scope = backgroundScope,
             stack = stack,
+            stackOrder = StackOrder.TopmostLast,
             registry = ItemAnimationRegistry(factory),
             resolver = SelectionContextResolver,
             maxAffected = Int.MAX_VALUE,
@@ -143,6 +146,7 @@ class AnimationSelectionApplicationTest {
         val orchestrator = StackOrchestrator(
             scope = backgroundScope,
             stack = stack,
+            stackOrder = StackOrder.TopmostLast,
             registry = registry,
             resolver = SelectionContextResolver,
             maxAffected = Int.MAX_VALUE,
@@ -179,6 +183,7 @@ class AnimationSelectionApplicationTest {
         val orchestrator = StackOrchestrator(
             scope = backgroundScope,
             stack = stack,
+            stackOrder = StackOrder.TopmostLast,
             registry = ItemAnimationRegistry(factory),
             resolver = SelectionContextResolver,
             maxAffected = Int.MAX_VALUE,
@@ -209,6 +214,7 @@ class AnimationSelectionApplicationTest {
         val orchestrator = StackOrchestrator(
             scope = backgroundScope,
             stack = stack,
+            stackOrder = StackOrder.TopmostLast,
             registry = registry,
             resolver = SelectionContextResolver,
             maxAffected = Int.MAX_VALUE,
@@ -269,6 +275,7 @@ class AnimationSelectionApplicationTest {
             val orchestrator = StackOrchestrator(
                 scope = backgroundScope,
                 stack = stack,
+                stackOrder = StackOrder.TopmostLast,
                 registry = registry,
                 resolver = SelectionContextResolver,
                 maxAffected = Int.MAX_VALUE,
@@ -328,6 +335,7 @@ class AnimationSelectionApplicationTest {
         val orchestrator = StackOrchestrator(
             scope = backgroundScope,
             stack = stack,
+            stackOrder = StackOrder.TopmostLast,
             registry = ItemAnimationRegistry(factory),
             resolver = SelectionContextResolver,
             maxAffected = Int.MAX_VALUE,

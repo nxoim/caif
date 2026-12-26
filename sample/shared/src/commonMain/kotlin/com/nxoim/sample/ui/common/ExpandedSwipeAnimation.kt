@@ -17,6 +17,8 @@ import com.nxoim.caif.core.animateOffset
 import com.nxoim.caif.decompose.StackAnimationContext
 import com.nxoim.caif.decompose.SwipeCapability
 import com.nxoim.caif.prefabs.stack.StackItemPosition
+import com.nxoim.caif.prefabs.stack.TargetProximityCapability
+import com.nxoim.caif.prefabs.stack.calculateProximity
 import com.nxoim.caif.prefabs.stack.isTopmost
 import com.nxoim.caif.springs.smooth
 import kotlin.math.roundToInt
@@ -30,8 +32,13 @@ internal class ExpansionSwipeStackAnimation(
     private val minimumScale: Float = ExpandedSwipeMinimumScaleDefault,
     layoutExpansion: Float = ExpandedSwipeLayoutExpansionDefault,
     springDuration: Duration = 300.milliseconds,
-) : BaseItemAnimation<StackAnimationContext>(), SwipeCapability {
+) : BaseItemAnimation<StackAnimationContext>(),
+    SwipeCapability,
+    TargetProximityCapability<StackAnimationContext> {
     private val StackAnimationContext.scaleOnePixel get() = 1f / maxOf(environment.viewportSize.width, environment.viewportSize.height)
+
+    private val StackAnimationContext.restingScale
+        get() = if (position is StackItemPosition.Removed) 0.6f else 1f
 
     private val offset = animateOffset(
         spec = { smooth(duration = springDuration, visibilityThreshold = Offset.VisibilityThreshold) },
@@ -40,7 +47,7 @@ internal class ExpansionSwipeStackAnimation(
 
     private val scale = animateFloat(
         spec = { smooth(duration = springDuration, visibilityThreshold = scaleOnePixel) },
-        value = { if (position is StackItemPosition.Removed) 0.6f else 1f },
+        value = { restingScale },
     )
 
     private val animatedAlpha = animateFloat(
@@ -95,6 +102,10 @@ internal class ExpansionSwipeStackAnimation(
 
     override fun StackAnimationContext.isVisibleWhen(): Boolean = position.isTopmost
 
+    override fun proximity(
+        to: StackAnimationContext,
+        from: StackAnimationContext?
+    ) = calculateProximity(scale.value, to, from ?: currentContext) { restingScale }
 
     context(density: Density)
     override fun onSwipeUpdate(delta: Offset) {

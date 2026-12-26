@@ -1,6 +1,5 @@
 package com.nxoim.sample.ui.task
 
-import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,19 +25,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.nxoim.caif.shared.keepNaturalSize
+import com.nxoim.caif.shared.sharedElement
 import com.nxoim.evolpagink.compose.PageableComposeState
 import com.nxoim.evolpagink.compose.itemsIndexed
 import com.nxoim.sample.model.KanbanNote
 import com.nxoim.sample.model.KanbanTask
 import com.nxoim.sample.ui.common.KanbanDefaults
 import com.nxoim.sample.ui.common.ListItemShape
-import com.nxoim.sample.ui.common.sharedtransition.sharedBounds
+import com.nxoim.sample.ui.common.SpinningTaskPicture
 
 @Composable
 internal fun TaskDetailContent(
     task: KanbanTask,
     notes: PageableComposeState<KanbanNote>,
     noteListState: LazyListState,
+    sharedKey: Any? = null,
     provideNoteSharedKey: ((KanbanNote) -> Any)? = null,
     onBack: () -> Unit,
     onNote: (String) -> Unit,
@@ -73,6 +75,13 @@ internal fun TaskDetailContent(
                         .padding(top = 8.dp, bottom = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    if (task.hasPicture) SpinningTaskPicture(
+                        sharedKey = sharedKey,
+                        modifier = Modifier
+                            .align(Alignment.CenterHorizontally)
+                            .padding(bottom = 16.dp),
+                    )
+
                     Text(
                         text = task.status.name,
                         color = MaterialTheme.colorScheme.primary,
@@ -112,14 +121,15 @@ internal fun TaskDetailContent(
                 }
             } else {
                 itemsIndexed(notes) { index, note ->
+                    val shape = ListItemShape.auto(index, notes.items.value.size)
+
                     NoteRow(
                         note = note,
-                        shape = ListItemShape.auto(index, notes.items.value.size),
+                        shape = shape,
                         onClick = { onNote(note.id) },
-                        modifier = Modifier.sharedBounds(
-                            key = provideNoteSharedKey?.invoke(note),
-                            resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,
-                        ),
+                        modifier = Modifier.sharedElement(provideNoteSharedKey?.invoke(note)) {
+                            this.shape = shape
+                        },
                     )
                 }
             }
@@ -141,8 +151,9 @@ internal fun NoteRow(
         shape = shape,
     ) {
         Column(
-            modifier = Modifier.padding(
-                KanbanDefaults.cardPadding),
+            modifier = Modifier
+                .keepNaturalSize()
+                .padding(KanbanDefaults.cardPadding),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text(note.title, style = MaterialTheme.typography.titleMedium)

@@ -93,6 +93,7 @@ internal fun createStackOrchestratorHarness(
     val orchestrator = StackOrchestrator(
         scope = scope,
         stack = stack,
+        stackOrder = stackOrder,
         registry = registry,
         resolver = resolver,
         affectedItemsPolicy = affectedItemsPolicy ?: AffectedItemsPolicy.fromTop(stackOrder),

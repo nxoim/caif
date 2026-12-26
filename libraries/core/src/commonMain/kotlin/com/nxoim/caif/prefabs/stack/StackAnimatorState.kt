@@ -119,6 +119,7 @@ fun <ItemType, Key : Any, Context, CreationContext> rememberStackAnimatorState(
         val orchestrator = StackOrchestrator(
             scope = scope,
             stack = stack,
+            stackOrder = stackOrder,
             registry = registry,
             resolver = delegatingResolver,
             affectedItemsPolicy = { st, k, isVis, curCtx, tgtCtx, prevCtx, maxAff, minAff ->
@@ -170,6 +171,10 @@ interface StackAnimatorState<ItemType, Key : Any, Context> {
     val targetStackKeys: List<Key>
 }
 
+// null unless a gesture has the topmost item
+internal val <Context> StackAnimatorState<*, *, Context>.heldItemsExit: Context?
+    get() = (this as? StackAnimatorStateImpl<*, *, Context, *>)?.heldItemsExit
+
 inline fun <reified D : CapabilityDispatcher> StackAnimatorState<*, *, *>.getOrCreateDispatcher(
     noinline factory: (StackCycleController) -> D
 ): D = getOrCreateDispatcher(kClass = D::class, factory)
@@ -187,6 +192,7 @@ private class StackAnimatorStateImpl<ItemType, Key : Any, Context, CreationConte
     private val dispatcherStore = typeMap()
     override val itemsToRender get() = orchestrator.itemsToRender
     override val targetStackKeys get() = orchestrator.targetStackKeys
+    val heldItemsExit get() = orchestrator.heldItemsExit
 
     override fun <D : CapabilityDispatcher> getOrCreateDispatcher(
         kClass: KClass<D>,

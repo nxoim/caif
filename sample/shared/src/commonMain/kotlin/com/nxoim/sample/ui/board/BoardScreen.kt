@@ -1,6 +1,5 @@
 package com.nxoim.sample.ui.board
 
-import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -17,6 +16,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -29,6 +29,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.nxoim.caif.shared.keepNaturalSize
+import com.nxoim.caif.shared.sharedElement
 import com.nxoim.evolpagink.compose.itemsIndexed
 import com.nxoim.evolpagink.compose.toState
 import com.nxoim.evolpagink.core.Pageable
@@ -38,7 +40,7 @@ import com.nxoim.sample.ui.common.KanbanDefaults
 import com.nxoim.sample.ui.common.ListItemShape
 import com.nxoim.sample.ui.common.SharedElementKeyFactory
 import com.nxoim.sample.ui.common.TaskRow
-import com.nxoim.sample.ui.common.sharedtransition.sharedBounds
+import com.nxoim.sample.ui.common.sharedtransition.CategoryTransition
 import kotlinx.coroutines.flow.StateFlow
 
 internal interface BoardController {
@@ -76,14 +78,20 @@ internal fun BoardScreen(
             )
         },
         floatingActionButton = {
+            val buttonShape = FloatingActionButtonDefaults.shape
+
             FloatingActionButton(
                 onClick = onComposer,
-                modifier = Modifier.sharedBounds(
-                    key = sharedElementKeys.composer(),
-                    resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,
-                ),
+                modifier = Modifier.sharedElement(sharedElementKeys.composer()) {
+                    shape = buttonShape
+                    if (isInFlight) shadowElevation = 6.dp.toPx()
+                },
             ) {
-                Icon(Icons.Default.Add, contentDescription = "Add task")
+                Icon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = "Add task",
+                    modifier = Modifier.keepNaturalSize(),
+                )
             }
         },
     ) { innerPadding ->
@@ -107,10 +115,12 @@ internal fun BoardScreen(
                         onCategory = { onCategory(category.id) },
                         modifier = Modifier
                             .width(320.dp)
-                            .sharedBounds(
+                            .sharedElement(
                                 key = sharedElementKeys.category(category.id),
-                                resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,
-                            ),
+                                transition = CategoryTransition
+                            ) {
+                                shape = KanbanDefaults.cardShape
+                            },
                         content = {
                             val taskListState = rememberLazyListState()
                             val tasks = categoryController.tasks.toState(taskListState)
@@ -154,12 +164,8 @@ internal fun BoardScreen(
                                         TaskRow(
                                             task = task,
                                             shape = ListItemShape.auto(index, tasks.items.value.size),
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .sharedBounds(
-                                                    key = sharedElementKeys.boardTask(task.id),
-                                                    resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,
-                                                ),
+                                            modifier = Modifier.fillMaxWidth(),
+                                            sharedKey = sharedElementKeys.task(task.id),
                                             onClick = { onTask(task.id) },
                                         )
                                     }

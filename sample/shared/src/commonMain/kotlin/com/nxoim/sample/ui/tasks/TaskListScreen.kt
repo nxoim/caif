@@ -1,6 +1,5 @@
 package com.nxoim.sample.ui.tasks
 
-import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -34,7 +33,6 @@ import com.nxoim.sample.ui.common.KanbanDefaults
 import com.nxoim.sample.ui.common.ListItemShape
 import com.nxoim.sample.ui.common.SharedElementKeyFactory
 import com.nxoim.sample.ui.common.TaskRow
-import com.nxoim.sample.ui.common.sharedtransition.sharedBounds
 import com.nxoim.sample.ui.tasks.components.CategoryHeader
 import com.nxoim.sample.ui.tasks.components.MagneticListAnimationContext
 import com.nxoim.sample.ui.tasks.components.TaskSwipeAction
@@ -143,10 +141,6 @@ internal fun TaskListScreen(
                                             horizontal = 16.dp,
                                             vertical = KanbanDefaults.listItemSpacing,
                                         )
-                                        .sharedBounds(
-                                            key = sharedElementKeys.categoryTask(category.id, task.id),
-                                            resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,
-                                        )
                                         .swipeable(
                                             detectionConstraint = SwipeConstraint.start(),
                                             thresholds = SwipeThresholds.Default.copy(
@@ -171,6 +165,7 @@ internal fun TaskListScreen(
                                                 animator.onEnd()
                                             },
                                         ),
+                                    sharedKey = sharedElementKeys.task(task.id),
                                     onClick = { onTask(task.id) },
                                 )
                             }

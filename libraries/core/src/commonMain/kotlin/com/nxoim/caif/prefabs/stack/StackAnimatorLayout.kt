@@ -10,7 +10,6 @@ import androidx.compose.animation.core.updateTransition
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -18,6 +17,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.util.fastForEach
+import com.nxoim.caif.shared.ProvideSharedElementPresence
 
 
 /**
@@ -108,9 +108,8 @@ fun <ItemType, Key : Any, Context> StackAnimatorLayout(
                     animatedVisibilityTransition
                 )
             }
-            val parentIsVisible = LocalStackItemIsVisible.current
-            val isItemVisible = parentIsVisible && transition.isItemVisible(itemKey)
             val shouldRetainForTransition = retainWhileTransitionRunning(itemKey, item)
+            val presence = remember(animator, itemKey) { StackItemPresence(animator, itemKey) }
 
             DisposableEffect(
                 animator,
@@ -141,7 +140,7 @@ fun <ItemType, Key : Any, Context> StackAnimatorLayout(
             }
             Layout(
                 content = {
-                    CompositionLocalProvider(LocalStackItemIsVisible provides isItemVisible) {
+                    ProvideSharedElementPresence(presence) {
                         content(animatedVisibilityScope, itemKey, item)
                     }
                 },
@@ -203,13 +202,6 @@ private class AnimatedVisibilityScopeImpl(
     override val transition: Transition<EnterExitState>,
 ) : AnimatedVisibilityScope
 
-@OptIn(ExperimentalDeferredTransitionApi::class)
-private fun <Key : Any> Transition<Key?>.isItemVisible(itemKey: Key): Boolean =
-    currentState == itemKey ||
-            targetState == itemKey ||
-            pendingTargetState == itemKey ||
-            isSeeking
-
 // mirrors AnimatedVisibility's conversion from an arbitrary state to EnterExitState
 @OptIn(ExperimentalDeferredTransitionApi::class)
 @Composable
@@ -260,9 +252,3 @@ private fun <Key : Any> Transition<Key?>.targetEnterExit(
  * Nested stack animators inherit this scope to coordinate enter/exit transitions.
  */
 val LocalStackAnimatedVisibilityScope = staticCompositionLocalOf<AnimatedVisibilityScope?> { null }
-
-/**
- * Whether the current stack item and all of its enclosing stack items participate in their
- * visibility transitions. Content remains composed when this is false.
- */
-val LocalStackItemIsVisible = compositionLocalOf { true }

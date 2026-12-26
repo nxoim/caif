@@ -33,7 +33,8 @@ internal class StackOrchestrator<ItemType, Key : Any, Context, CreationContext>(
     private val resolver: ContextResolver<ItemType, Key, Context, CreationContext>,
     private val affectedItemsPolicy: AffectedItemsPolicy<ItemType, Key, Context> = AffectedItemsPolicy.fromTop(),
     private val maxAffected: Int,
-    private val renderOrder: RenderOrderStrategy<Key>
+    private val renderOrder: RenderOrderStrategy<Key>,
+    private val stackOrder: StackOrder
 ) : StackCycleController {
     init {
         require(maxAffected >= 0) { "maxAffected must not be negative." }
@@ -62,6 +63,11 @@ internal class StackOrchestrator<ItemType, Key : Any, Context, CreationContext>(
         private set
 
     val targetStackKeys get() = cycleState.stack.currentKeysInOrder
+
+    // where the topmost item would go if the gesture that has it
+    // took it off the stack. null once it is let go
+    var heldItemsExit by mutableStateOf<Context?>(null)
+        private set
 
     // observes snapshot updates to and drives two-phase transitions
     private val observationJob = scope.launch {
@@ -100,7 +106,10 @@ internal class StackOrchestrator<ItemType, Key : Any, Context, CreationContext>(
         kClass: KClass<T>
     ): Map<Any, T?> {
         val affected = startCycle(stack.value, capabilityType = kClass)
-            .also { capabilityCycleOpen = true }
+            .also {
+                capabilityCycleOpen = true
+                heldItemsExit = findExitOfTopmost()
+            }
 
         return buildMap(affected.size) {
             affected.forEach { affectedItem ->
@@ -307,6 +316,18 @@ internal class StackOrchestrator<ItemType, Key : Any, Context, CreationContext>(
         return newAffected
     }
 
+    private fun findExitOfTopmost(): Context? {
+        val current = cycleState.stack.current
+        val topmost = stackOrder.topmostItem(current) ?: return null
+        return resolver.buildContexts(
+            stack = current - topmost,
+            previousStack = current,
+            treatNewEnteringAsPreparing = false,
+            recalculateEnteringToMoving = false,
+            previousContexts = cycleState.context.current
+        )[resolver.keyFor(topmost)]?.first
+    }
+
     // for items that were removed before the current cycle
     private fun finishLeaving(key: Key) {
         val animation = registry.get(key)
@@ -325,6 +346,7 @@ internal class StackOrchestrator<ItemType, Key : Any, Context, CreationContext>(
             return progressCycle(reuseSettledResolution = true)
         }
         isCyclePending = false
+        heldItemsExit = null
 
         val needsStackUpdate = cycleState.stack.current != stack.value
         if (needsStackUpdate) {

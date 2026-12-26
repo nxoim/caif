@@ -16,20 +16,23 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.nxoim.caif.shared.keepNaturalSize
+import com.nxoim.caif.shared.sharedElement
 import com.nxoim.sample.model.KanbanTask
 import com.nxoim.sample.model.TaskStatus
-import com.nxoim.sample.ui.common.sharedtransition.LocalSharedTransitionScope
 
 @Composable
 internal fun TaskRow(
     task: KanbanTask,
     modifier: Modifier = Modifier,
     shape: Shape = ListItemShape.Single,
+    sharedKey: Any? = null,
     onClick: () -> Unit,
 ) {
     val isDone = task.status == TaskStatus.Done
@@ -37,21 +40,18 @@ internal fun TaskRow(
 
     Card(
         onClick = onClick,
-        modifier = modifier,
-        shape = shape,
+        modifier = modifier.sharedElement(sharedKey) {
+            this.shape = shape
+            clip = true
+        },
+        shape = RectangleShape,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         ),
     ) {
         Row(
             modifier = Modifier
-                .run {
-                    val scope = LocalSharedTransitionScope.current
-                    if (scope != null)
-                        with(scope) { skipToLookaheadSize() }
-                    else
-                        this
-                }
+                .keepNaturalSize()
                 .padding(KanbanDefaults.cardPadding),
             verticalAlignment = Alignment.Top,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -83,6 +83,8 @@ internal fun TaskRow(
                     textDecoration = textDecoration,
                 )
             }
+
+            if (task.hasPicture) SquareTaskPicture(sharedKey = sharedKey)
         }
     }
 }
