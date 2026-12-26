@@ -37,7 +37,6 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
@@ -468,12 +467,9 @@ private class NotCupertinoOverscrollNode(
         bounds: IntSize
     ) {
         if (pass == PointerEventPass.Final) {
-            if (pointerEvent.type == PointerEventType.Press) {
-                pointersDown++
-            } else if (pointerEvent.type == PointerEventType.Release) {
-                pointersDown--
-                require(pointersDown >= 0) { "pointersDown cannot be negative" }
-            }
+            // events don't tell, as a finger released here may
+            // have been pressed elsewhere
+            pointersDown = pointerEvent.changes.count { it.pressed }
         }
     }
 

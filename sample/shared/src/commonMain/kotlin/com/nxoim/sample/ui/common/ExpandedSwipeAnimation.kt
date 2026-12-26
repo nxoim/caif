@@ -1,5 +1,6 @@
 package com.nxoim.sample.ui.common
 
+import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.layout
@@ -33,7 +34,7 @@ internal class ExpansionSwipeStackAnimation(
     private val StackAnimationContext.scaleOnePixel get() = 1f / maxOf(environment.viewportSize.width, environment.viewportSize.height)
 
     private val offset = animateOffset(
-        spec = { smooth(duration = springDuration, visibilityThreshold = Offset.Zero) },
+        spec = { smooth(duration = springDuration, visibilityThreshold = Offset.VisibilityThreshold) },
         value = { Offset.Zero },
     )
 

@@ -4,7 +4,7 @@ import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.router.stack.StackNavigation
 import com.arkivanov.decompose.router.stack.childStack
 import com.arkivanov.decompose.router.stack.pop
-import com.arkivanov.decompose.router.stack.pushNew
+import com.arkivanov.decompose.router.stack.pushToFront
 import com.arkivanov.essenty.lifecycle.doOnDestroy
 import com.nxoim.evolpagink.core.pageable
 import com.nxoim.evolpagink.core.prefetchMinimumItemAmount
@@ -128,11 +128,11 @@ private class CategoryNavigationImpl(
     private val navigateToParent: () -> Unit,
 ) : CategoryNavigation, StackNavigation<CategoryDestination> by StackNavigation() {
     override fun openReview() {
-        pushNew(CategoryDestination.Review)
+        pushToFront(CategoryDestination.Review)
     }
 
     override fun openTask(taskId: String) {
-        pushNew(CategoryDestination.TaskDetails(taskId))
+        pushToFront(CategoryDestination.TaskDetails(taskId))
     }
 
     override fun navigateBack() {

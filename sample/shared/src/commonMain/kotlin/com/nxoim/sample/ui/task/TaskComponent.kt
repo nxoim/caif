@@ -4,7 +4,7 @@ import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.router.stack.StackNavigation
 import com.arkivanov.decompose.router.stack.childStack
 import com.arkivanov.decompose.router.stack.pop
-import com.arkivanov.decompose.router.stack.pushNew
+import com.arkivanov.decompose.router.stack.pushToFront
 import com.arkivanov.essenty.lifecycle.doOnDestroy
 import com.nxoim.evolpagink.core.pageable
 import com.nxoim.evolpagink.core.prefetchMinimumItemAmount
@@ -101,7 +101,7 @@ internal interface TaskNavigation {
 private class TaskNavigationImpl(
     private val navigateToParent: () -> Unit,
 ) : TaskNavigation, StackNavigation<TaskDestination> by StackNavigation() {
-    override fun openNote(noteId: String) = pushNew(TaskDestination.Note(noteId))
+    override fun openNote(noteId: String) = pushToFront(TaskDestination.Note(noteId))
 
     override fun navigateBack() {
         pop { popped ->

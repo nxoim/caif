@@ -7,7 +7,7 @@ import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.router.stack.StackNavigation
 import com.arkivanov.decompose.router.stack.childStack
 import com.arkivanov.decompose.router.stack.pop
-import com.arkivanov.decompose.router.stack.pushNew
+import com.arkivanov.decompose.router.stack.pushToFront
 import com.arkivanov.essenty.lifecycle.doOnDestroy
 import com.nxoim.evolpagink.core.pageable
 import com.nxoim.evolpagink.core.prefetchMinimumItemAmount
@@ -72,7 +72,7 @@ private class ComposerNavigationImpl(
     private val navigateToParent: () -> Unit,
 ) : ComposerNavigation, StackNavigation<ComposerDestination> by StackNavigation() {
     override fun showCategorySelection(taskTitle: String) {
-        pushNew(ComposerDestination.CategorySelection(taskTitle))
+        pushToFront(ComposerDestination.CategorySelection(taskTitle))
     }
 
     override fun complete() = navigateToParent()

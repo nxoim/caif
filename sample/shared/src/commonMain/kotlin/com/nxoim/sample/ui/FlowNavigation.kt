@@ -2,7 +2,7 @@ package com.nxoim.sample.ui
 
 import com.arkivanov.decompose.router.stack.StackNavigation
 import com.arkivanov.decompose.router.stack.pop
-import com.arkivanov.decompose.router.stack.pushNew
+import com.arkivanov.decompose.router.stack.pushToFront
 import kotlinx.serialization.Serializable
 
 internal interface FlowNavigation {
@@ -16,15 +16,15 @@ internal class FlowNavigationImpl(
     private val onExit: () -> Unit,
 ) : FlowNavigation, StackNavigation<FlowDestination> by StackNavigation() {
     override fun openCategory(categoryId: String) {
-        pushNew(FlowDestination.Category(categoryId))
+        pushToFront(FlowDestination.Category(categoryId))
     }
 
     override fun openTask(taskId: String) {
-        pushNew(FlowDestination.TaskDetails(taskId))
+        pushToFront(FlowDestination.TaskDetails(taskId))
     }
 
     override fun openTaskComposer() {
-        pushNew(FlowDestination.TaskComposer)
+        pushToFront(FlowDestination.TaskComposer)
     }
 
     override fun navigateBack() {
